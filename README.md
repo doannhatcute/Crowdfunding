@@ -1,79 +1,79 @@
 # Crowdfunding Smart Contract
 
-A project that implements a crowdfunding smart contract on Ethereum, with a funding goal and a deadline.
+Dự án xây dựng hợp đồng thông minh gọi vốn cộng đồng trên Ethereum, có mục tiêu và thời hạn.
 
-**Technologies:** Solidity 0.8.34, Remix IDE · **Source code:** [`Crowdfunding.sol`](Crowdfunding.sol)
+**Công nghệ:** Solidity 0.8.34, Remix IDE · **Mã nguồn:** [`Crowdfunding.sol`](Crowdfunding.sol)
 
-## 1. Problem and Solution
+## 1. Bài toán và giải pháp
 
-Traditional crowdfunding requires contributors to trust an intermediary to hold their funds. A smart contract replaces this intermediary: funds are held in the contract and can only be withdrawn or refunded according to predefined programmed rules.
+Gọi vốn truyền thống buộc người góp phải tin tưởng bên trung gian giữ tiền. Hợp đồng thông minh thay thế vai trò này: tiền được giữ trong contract và chỉ được giải ngân hoặc hoàn trả theo quy tắc đã lập trình.
 
-## 2. Roles and Permissions
+## 2. Vai trò và quyền hạn
 
-| Role | Allowed Actions | Restricted Actions |
+| Vai trò | Được phép | Không được phép |
 | --- | --- | --- |
-| Project Owner | Withdraw funds when the campaign succeeds; cancel the campaign | Contribute using the deployment wallet |
-| Contributor | Contribute funds; receive refunds | Withdraw campaign funds; cancel the campaign |
+| Chủ dự án | Rút quỹ khi thành công; hủy chiến dịch | Tự góp bằng ví triển khai |
+| Người góp | Góp vốn; nhận hoàn tiền | Rút quỹ; hủy chiến dịch |
 
-## 3. Business Rules
+## 3. Quy tắc nghiệp vụ
 
-1. The funding goal and deadline are fixed at deployment; the goal must be greater than 0, and the maximum campaign duration is 365 days.
-2. Contributions greater than 0 are accepted only before the deadline and while the campaign has not been cancelled.
-3. The project owner can withdraw funds only once, after the deadline, if the funding goal has been reached and the campaign has not been cancelled.
-4. The project owner can cancel the campaign only before the deadline and if the funding goal has not been reached.
-5. Contributors can claim refunds if the campaign is cancelled, or if the deadline has passed without reaching the funding goal.
+1. Mục tiêu và thời hạn được cố định khi triển khai; mục tiêu lớn hơn 0, thời lượng tối đa 365 ngày.
+2. Chỉ nhận góp vốn (lớn hơn 0) khi còn hạn và chiến dịch chưa bị hủy.
+3. Chủ dự án rút quỹ một lần, khi đã hết hạn, đạt mục tiêu và chưa hủy.
+4. Chủ dự án chỉ được hủy khi còn hạn và chưa đạt mục tiêu.
+5. Người góp được hoàn tiền khi chiến dịch bị hủy, hoặc hết hạn mà không đạt mục tiêu.
 
-## 4. Workflow
+## 4. Quy trình
 
 ```mermaid
 stateDiagram-v2
-    [*] --> DangGoiVon: Deployment
-    DangGoiVon --> ThanhCong: Deadline reached, goal achieved
-    DangGoiVon --> ThatBai: Deadline reached, goal not achieved
-    DangGoiVon --> DaHuy: Campaign cancelled by owner
+    [*] --> DangGoiVon: Triển khai
+    DangGoiVon --> ThanhCong: Hết hạn, đạt mục tiêu
+    DangGoiVon --> ThatBai: Hết hạn, không đạt
+    DangGoiVon --> DaHuy: Chủ dự án hủy
     ThanhCong --> DaRutQuy: withdraw()
     ThatBai --> HoanTien: refund()
     DaHuy --> HoanTien: refund()
 ```
 
-## 5. Security Risk Analysis
+## 5. Phân tích rủi ro bảo mật
 
-| Risk | Potential Impact | Mitigation |
+| Rủi ro | Hậu quả | Biện pháp kiểm soát |
 | --- | --- | --- |
-| Reentrancy | Draining contract funds | Checks–Effects–Interactions pattern and `nonReentrant` |
-| Unauthorized access | Unauthorized users withdraw funds or cancel the campaign | `onlyOwner` |
-| Forced ETH transfer into the contract | Artificially making the funding goal appear achieved | Calculate progress using `totalRaised`, not the contract balance |
-| Double withdrawal or refund | Loss of funds | `claimed` flag; set `contributions` to 0 before transferring funds |
-| Project owner self-contribution | Manipulation of campaign results | Prevent the project owner's wallet from contributing |
-| Contributions at invalid times | Inaccurate campaign results | Check `deadline` and `cancelled` |
-| Excessively long campaign duration | Funds being locked for too long | `MAX_DURATION` = 365 days |
-| Recipient contract requires more gas | Transfer failure | Use `.call` and check the result |
+| Reentrancy | Rút cạn quỹ | Mẫu Checks – Effects – Interactions và `nonReentrant` |
+| Truy cập trái phép | Người lạ rút quỹ hoặc hủy | `onlyOwner` |
+| Ép ETH vào contract | Giả đạt mục tiêu | Tính theo `totalRaised`, không theo số dư |
+| Rút hoặc hoàn tiền hai lần | Thất thoát quỹ | Cờ `claimed`; đặt `contributions` về 0 trước khi chuyển |
+| Chủ dự án tự bơm vốn | Thao túng kết quả | Chặn ví chủ dự án góp vốn |
+| Góp vốn sai thời điểm | Sai lệch kết quả | Kiểm tra `deadline` và `cancelled` |
+| Thời hạn quá dài | Tiền bị giữ lâu | `MAX_DURATION` = 365 ngày |
+| Người nhận là contract cần nhiều gas | Chuyển tiền thất bại | Dùng `.call` và kiểm tra kết quả |
 
-## 6. Testing
+## 6. Kiểm thử
 
-- **Functional Testing (Remix VM):** 29 test scenarios passed. These tests were conducted on the version before adding `nonReentrant`, the restriction on owner self-contributions, and `MAX_DURATION`. The testing scope covered successful campaigns, failed campaigns, cancellation, access control, and time constraints.
-- **Security Testing (Ganache, Shanghai):** 10 tests passed on the current version.
+- **Kiểm thử chức năng (Remix VM):** 29 kịch bản đạt, thực hiện trên phiên bản trước khi bổ sung `nonReentrant`, chặn tự góp và `MAX_DURATION`. Phạm vi gồm luồng thành công, thất bại, hủy, phân quyền và ràng buộc thời gian.
+- **Kiểm thử bảo mật (Ganache, Shanghai):** 10 phép thử đạt trên phiên bản hiện tại.
 
-| Representative Test Case | Result |
+| Tình huống tiêu biểu | Kết quả |
 | --- | --- |
-| Attacker contract attempts to re-enter `refund()` | Nested call blocked |
-| Force 10 ETH into the contract | Does not cause the campaign to reach its funding goal |
-| Unauthorized user calls `withdraw()` | Reverted |
-| Project owner attempts to contribute | Reverted |
-| Second withdrawal attempt | Reverted |
-| Campaign duration exceeds 365 days | Deployment rejected |
+| Contract tấn công gọi lại `refund()` | Lời gọi lồng bị chặn |
+| Ép 10 ETH vào contract | Không làm chiến dịch đạt mục tiêu |
+| Người lạ gọi `withdraw()` | Bị từ chối |
+| Chủ dự án tự góp vốn | Bị từ chối |
+| Rút quỹ lần hai | Bị từ chối |
+| Thời lượng vượt 365 ngày | Không triển khai được |
 
-## 7. Limitations and Future Development
+## 7. Hạn chế và hướng phát triển
 
-**Limitations**
+**Hạn chế**
 
-- The project owner can still use another wallet to contribute to their own campaign.
-- ETH forcibly transferred into the contract may become permanently locked if the campaign fails or is cancelled.
-- The deadline relies on `block.timestamp`, which may have minor timing inaccuracies.
-- Each contract manages only one campaign.
+- Chủ dự án vẫn có thể dùng ví khác để tự góp vốn.
+- ETH bị ép vào contract sẽ bị kẹt nếu chiến dịch thất bại hoặc bị hủy.
+- Thời hạn phụ thuộc `block.timestamp`, có thể sai lệch nhỏ.
+- Mỗi contract chỉ quản lý một chiến dịch.
 
-**Future Development**
+**Hướng phát triển**
 
-- Perform static analysis using Slither and add an automated testing suite.
-- Deploy to the Sepolia testnet and verify the source code.
-- Support multiple campaigns and develop a web-based user interface.
+- Phân tích tĩnh bằng Slither và bổ sung bộ kiểm thử tự động.
+- Triển khai lên testnet Sepolia và xác minh mã nguồn.
+- Hỗ trợ nhiều chiến dịch và xây dựng giao diện web.
